@@ -1,0 +1,242 @@
+body, html {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden; /* Total lockdown on accidental page scrolling */
+    background-color: #000;
+    font-family: 'Segoe UI', Arial, sans-serif;
+}
+
+#game-container {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    transition: background 0.8s ease;
+    touch-action: none; /* CRITICAL: Stops mobile browsers from stealing swipes for page navigation */
+}
+
+/* CRITICAL FIX: Explicit display handler for screen states */
+.hidden {
+    display: none !important;
+}
+
+/* Unified UI Layer overlaying the game environment */
+#ui-layer {
+    position: absolute;
+    top: 20px;
+    left: 25px;
+    right: 25px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 26px;
+    font-weight: bold;
+    color: white;
+    z-index: 10;
+    text-shadow: 2px 2px 5px rgba(0, 0, 0, 0.8);
+    pointer-events: none; /* Allows clicks to pass through if necessary */
+    transition: transform 0.2s ease, color 0.2s ease;
+}
+
+/* Modular Centered Menu Box */
+.menu {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(10, 15, 30, 0.9);
+    border: 2px solid #4facfe;
+    padding: 30px 40px;
+    border-radius: 16px;
+    text-align: center;
+    color: white;
+    box-shadow: 0 0 30px rgba(79, 172, 254, 0.4);
+    z-index: 20;
+    width: 320px;
+}
+
+.menu h1, .menu h2 {
+    margin-top: 0;
+    letter-spacing: 2px;
+}
+
+.controls-hint {
+    font-size: 14px;
+    color: #888;
+    margin-bottom: 15px;
+}
+
+/* Button & Input Styling */
+button {
+    background: linear-gradient(45deg, #4facfe, #00f2fe);
+    border: none;
+    color: white;
+    padding: 12px 24px;
+    font-size: 16px;
+    font-weight: bold;
+    border-radius: 8px;
+    cursor: pointer;
+    width: 100%;
+    margin-top: 10px;
+    box-shadow: 0 4px 10px rgba(0, 242, 254, 0.3);
+    transition: transform 0.1s, filter 0.2s;
+}
+
+button:hover {
+    filter: brightness(1.2);
+}
+
+button:active {
+    transform: scale(0.97);
+}
+
+input[type="text"] {
+    width: 90%;
+    padding: 10px;
+    margin-bottom: 10px;
+    border-radius: 6px;
+    border: 1px solid #4facfe;
+    background: #222;
+    color: white;
+    text-align: center;
+    font-size: 16px;
+}
+
+/* Game Entities */
+#player {
+    position: absolute;
+    font-size: 45px;
+    width: 50px;
+    height: 50px;
+    line-height: 50px;
+    text-align: center;
+    user-select: none;
+    z-index: 5;
+}
+
+/* --- ULTIMATE DUAL BIRD WINGS FLAPPING SYSTEM (SYMMETRICAL) --- */
+/* 1. Base identical sizing to guarantee perfect symmetry */
+#player::before, #player::after {
+    content: '🪽';
+    position: absolute;
+    top: 0;
+    width: 50px;
+    height: 50px;
+    font-size: 50px;
+    line-height: 50px;
+    text-align: center;
+    z-index: -1;
+    transform-origin: center center; 
+}
+
+/* 2. Left Wing Placement */
+#player::before {
+    left: -25px; 
+    animation: flap-left 0.10s infinite ease-in-out alternate;
+}
+
+/* 3. Right Wing Placement */
+#player::after {
+    right: -25px;
+    animation: flap-right 0.10s infinite ease-in-out alternate;
+}
+
+/* 4. The Flap Animations */
+@keyframes flap-left {
+    0% { transform: scaleX(-1) rotate(15deg); }    
+    100% { transform: scaleX(-1) rotate(55deg); }  
+}
+
+@keyframes flap-right {
+    0% { transform: rotate(15deg); }   
+    100% { transform: rotate(55deg); } 
+}
+
+/* Bigger Obstacles */
+.obstacle {
+    position: absolute;
+    font-size: 55px;
+    width: 60px;
+    height: 60px;
+    line-height: 60px;
+    text-align: center;
+    user-select: none;
+    z-index: 4;
+}
+
+.cloud {
+    position: absolute;
+    font-size: 55px;
+    user-select: none;
+    z-index: 1;
+}
+
+/* Hilarious Crash Animation */
+.hilarious-fall {
+    transition: transform 1.5s cubic-bezier(0.25, 1, 0.5, 1), top 1.5s ease-in;
+    transform: rotate(1080deg) scale(0.1) !important;
+    top: 110vh !important;
+}
+
+/* --- LEADERBOARD INTERFACE PANELS --- */
+#leaderboard-container {
+    margin: 15px 0 20px 0;
+    background: rgba(0, 0, 0, 0.6);
+    border-radius: 8px;
+    padding: 12px;
+    border: 1px solid #4facfe;
+    box-shadow: inset 0 0 10px rgba(0, 242, 254, 0.2);
+}
+
+#leaderboard-container h3 {
+    margin: 0 0 10px 0;
+    font-size: 15px;
+    color: #00f2fe;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+}
+
+#leaderboard-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    max-height: 150px;
+    overflow-y: auto;
+}
+
+#leaderboard-list li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 4px;
+    border-bottom: 1px dashed rgba(255, 255, 255, 0.15);
+}
+
+#leaderboard-list li:last-child {
+    border-bottom: none;
+}
+
+.lb-left {
+    display: flex;
+    flex-direction: column;
+    text-align: left;
+}
+
+.lb-name {
+    font-weight: bold;
+    color: #fff;
+    font-size: 13px;
+}
+
+.lb-time {
+    font-size: 10px;
+    color: #888;
+    margin-top: 1px;
+}
+
+.lb-score {
+    color: #00f2fe;
+    font-weight: bold;
+    font-size: 14px;
+}
