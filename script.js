@@ -488,7 +488,21 @@ function triggerGameOver() {
 startBtn.addEventListener('click', startGame);
 restartBtn.addEventListener('click', startGame);
 
-document.getElementById('submit-score-btn').addEventListener('click', () => {
+// --- CRUD: DYNAMICALLY CREATE DELETE BUTTON ---
+// This builds the Delete button so you don't have to edit your HTML file!
+const submitBtn = document.getElementById('submit-score-btn');
+const deleteBtn = document.createElement('button');
+deleteBtn.id = 'delete-score-btn';
+deleteBtn.innerText = '🗑️ Delete My Score';
+deleteBtn.style.background = 'linear-gradient(45deg, #ff416c, #ff4b2b)';
+deleteBtn.style.marginTop = '10px';
+submitBtn.parentNode.insertBefore(deleteBtn, submitBtn.nextSibling);
+
+// Global variable to hold the database so we can search it for Updates and Deletes
+let currentLeaderboardData = {};
+
+// --- CRUD: CREATE & UPDATE ---
+submitBtn.addEventListener('click', () => {
     const playerName = document.getElementById('player-name').value.trim();
     const finalAltitude = Math.floor(score / 10);
     
@@ -497,52 +511,111 @@ document.getElementById('submit-score-btn').addEventListener('click', () => {
         return;
     }
 
-    if (window.dbRef && window.pushData) {
-        const newScoreSlot = window.pushData(window.dbRef);
-        
-        window.setData(newScoreSlot, {
-            name: playerName,
-            score: finalAltitude,
-            timestamp: Date.now() 
-        })
-        .then(() => {
-            alert(`🚀 Transmitted to Cloud! \nName: ${playerName} \nScore: ${finalAltitude}m`);
-            document.getElementById('player-name').value = ""; // Clear out input field
-            gameOverMenu.classList.add('hidden');
-            mainMenu.classList.remove('hidden');
-        })
-        .catch((error) => {
-            console.error("Database Error:", error);
-            alert("Could not reach the cloud. Check your developer console.");
-        });
+    if (window.dbRef && window.pushData && window.setData) {
+        let playerExists = false;
+        let playerKey = "";
 
+        // Search the database to see if this name is already there
+        for (let key in currentLeaderboardData) {
+            if (currentLeaderboardData[key].name.toLowerCase() === playerName.toLowerCase()) {
+                playerExists = true;
+                playerKey = key;
+                break;
+            }
+        }
+
+        if (playerExists) {
+            // [U] UPDATE: Update the existing score ONLY if they beat their old record
+            if (finalAltitude > currentLeaderboardData[playerKey].score) {
+                currentLeaderboardData[playerKey].score = finalAltitude;
+                currentLeaderboardData[playerKey].timestamp = Date.now();
+                
+                // Overwrite database with updated data
+                window.setData(window.dbRef, currentLeaderboardData).then(() => {
+                    alert(`🔄 Score UPDATED! You beat your old record!`);
+                    document.getElementById('player-name').value = ""; 
+                    gameOverMenu.classList.add('hidden');
+                    mainMenu.classList.remove('hidden');
+                });
+            } else {
+                alert(`You scored ${finalAltitude}m. Your high score is still ${currentLeaderboardData[playerKey].score}m!`);
+                gameOverMenu.classList.add('hidden');
+                mainMenu.classList.remove('hidden');
+            }
+        } else {
+            // [C] CREATE: Make a brand new entry if the name is new
+            const newScoreSlot = window.pushData(window.dbRef);
+            window.setData(newScoreSlot, {
+                name: playerName,
+                score: finalAltitude,
+                timestamp: Date.now() 
+            }).then(() => {
+                alert(`🚀 New score CREATED for ${playerName}!`);
+                document.getElementById('player-name').value = ""; 
+                gameOverMenu.classList.add('hidden');
+                mainMenu.classList.remove('hidden');
+            });
+        }
     } else {
-        alert("Firebase connection failed to initialize in HTML.");
+        alert("Database connection failed.");
     }
 });
 
-// --- LIVE LEADERBOARD ENGINE ---
+// --- CRUD: DELETE ---
+deleteBtn.addEventListener('click', () => {
+    const playerName = document.getElementById('player-name').value.trim();
+
+    if (playerName === "") {
+        alert("Type your name in the box to delete your score!");
+        return;
+    }
+
+    if (window.dbRef && window.setData) {
+        let playerExists = false;
+
+        for (let key in currentLeaderboardData) {
+            if (currentLeaderboardData[key].name.toLowerCase() === playerName.toLowerCase()) {
+                // Remove their specific data from the local object
+                delete currentLeaderboardData[key]; 
+                playerExists = true;
+                break;
+            }
+        }
+
+        if (playerExists) {
+            // Overwrite database with the player removed
+            window.setData(window.dbRef, currentLeaderboardData).then(() => {
+                alert(`🗑️ Score DELETED for ${playerName}!`);
+                document.getElementById('player-name').value = "";
+                gameOverMenu.classList.add('hidden');
+                mainMenu.classList.remove('hidden');
+            });
+        } else {
+            alert(`Could not find a score for "${playerName}" to delete.`);
+        }
+    }
+});
+
+// --- CRUD: READ ---
 function initLeaderboard() {
     if (window.dbRef && window.onValueUpdate) {
-        // Watches the Firebase database reference for absolute real-time entries
         window.onValueUpdate(window.dbRef, (snapshot) => {
-            const data = snapshot.val();
+            // Save the data to our global variable
+            currentLeaderboardData = snapshot.val() || {};
             
-            if (!data) {
+            if (Object.keys(currentLeaderboardData).length === 0) {
                 leaderboardList.innerHTML = '<li>No scores yet. Be the first!</li>';
                 return;
             }
 
             const scoresArray = [];
-            for (let key in data) {
-                scoresArray.push(data[key]);
+            for (let key in currentLeaderboardData) {
+                scoresArray.push(currentLeaderboardData[key]);
             }
 
-            // Descending order sorting matrix
             scoresArray.sort((a, b) => b.score - a.score);
             leaderboardList.innerHTML = ''; 
 
-            // Filter Top 5 entries
             const top5 = scoresArray.slice(0, 5);
 
             top5.forEach((entry, index) => {
@@ -566,6 +639,5 @@ function initLeaderboard() {
     }
 }
 
-// Initialize live components
 initLeaderboard();
 applyTheme();
