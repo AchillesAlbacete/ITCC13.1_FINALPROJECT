@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fly Guy</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div id="game-container">
+        <div id="ui-layer">
+            <div id="health-bar">❤️❤️❤️</div>
+            <div id="score-display">Altitude: 0m</div>
+        </div>
+
+        <div id="player">😎</div>
+
+        <div id="main-menu" class="menu">
+            <h1>Fly 😎 Guy</h1>
+            <p>Dodge the chaos. Keep climbing.</p>
+            <p class="controls-hint">Use WASD or Arrow Keys to move</p>
+            
+            <div id="leaderboard-container">
+                <h3>Top Flyers</h3>
+                <ul id="leaderboard-list">
+                    <li>Connecting to satellite... 📡</li>
+                </ul>
+            </div>
+
+            <button id="start-btn">START GAME</button>
+        </div>
+
+        <div id="game-over-menu" class="menu hidden">
+            <h2>GAME OVER</h2>
+            <p id="final-score">Max Altitude: 0m</p>
+            <input type="text" id="player-name" placeholder="Enter your name" maxlength="15">
+            <button id="submit-score-btn">SUBMIT SCORE</button>
+            <button id="restart-btn">TRY AGAIN</button>
+        </div>
+    </div>
+
+    <script type="module">
+        // These imports bring in the Firebase tools from the internet
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getDatabase, ref, push, set, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+        // Firebase Configuration Block
+        const firebaseConfig = {
+            apiKey: "AIzaSyCQ5Eo2_20KzXbjRokIE0UCPNcsyDFVGFU",
+            authDomain: "flyguy-c94b5.firebaseapp.com",
+            databaseURL: "https://flyguy-c94b5-default-rtdb.asia-southeast1.firebasedatabase.app/",
+            projectId: "flyguy-c94b5",
+            storageBucket: "flyguy-c94b5.firebasestorage.app",
+            messagingSenderId: "87866726132",
+            appId: "1:87866726132:web:8fc13c9f51237c0ab430a1",
+            measurementId: "G-XNGK3PBF9M"
+        };
+
+        // This starts the connection to your specific database
+        const app = initializeApp(firebaseConfig);
+        const database = getDatabase(app);
+
+        // This shares the Firebase tools globally with your script.js file
+        window.dbRef = ref(database, 'leaderboard');
+        window.pushData = push;
+        window.setData = set;
+        window.onValueUpdate = onValue;
+    </script>
+    <script type="module" src="script.js"></script>
+</body>
+</html>
